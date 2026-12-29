@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>森林大世界 · 木屋 V0.1</title><style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#9ac4da;font-family:system-ui,sans-serif;color:white;touch-action:none}canvas{display:block}#hud{position:absolute;top:12px;left:12px;background:#14281ac9;padding:12px;border-radius:12px;pointer-events:none;line-height:1.55}#hud small{color:#e0e8d7}#hint{position:absolute;top:12px;right:12px;background:#14281ab0;padding:10px;border-radius:10px;text-align:right;font-size:12px;pointer-events:none}#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:20px;opacity:.6;pointer-events:none}#stick{position:absolute;bottom:30px;left:25px;width:122px;height:122px;background:#0004;border:2px solid #fff6;border-radius:50%;touch-action:none}#knob{position:absolute;top:37px;left:37px;width:44px;height:44px;background:#fff9;border-radius:50%;pointer-events:none}#look{position:absolute;right:20px;bottom:35px;width:104px;height:104px;border:1px dashed #fff7;border-radius:50%;display:grid;place-items:center;color:#fff9;font-size:12px;pointer-events:none}button{background:#203a2de0;border:1px solid #fff7;color:white;padding:10px 15px;border-radius:10px;font-size:14px;touch-action:manipulation}#actions{position:absolute;right:12px;bottom:155px;display:grid;gap:8px}#status{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:85%;width:320px;text-align:center;background:#183326e8;padding:20px;border-radius:14px}#status[hidden]{display:none}@media(pointer:fine){#stick,#look{opacity:.45}}
+</style></head><body><div id="hud"><b>森林大世界 · V0.1</b><br><span id="room">木屋门前</span><br><small>第一人称 · 仅地图探索</small></div><div id="hint">左摇杆移动 / WASD<br>右侧滑动 / 鼠标拖动转向</div><div id="cross">+</div><div id="stick"><div id="knob"></div></div><div id="look">滑动视角</div><div id="actions"><button id="door">开关门</button><button id="reset">回到门前</button></div><div id="status">正在加载3D木屋…</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script>
+(()=>{'use strict';const status=document.getElementById('status');try{
+if(!window.THREE)throw Error('3D引擎未加载，请检查网络后刷新');
+const T=THREE, scene=new T.Scene();scene.background=new T.Color(0x9bc9df);scene.fog=new T.FogExp2(0xa7c9d6,.012);
+const camera=new T.PerspectiveCamera(72,innerWidth/innerHeight,.08,150),renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=T.SRGBColorSpace;document.body.prepend(renderer.domElement);
+scene.add(new T.HemisphereLight(0xfff4dc,0x637b45,2.1));const sun=new T.DirectionalLight(0xffe0a8,2.0);sun.position.set(-15,24,12);scene.add(sun);
+const coll=[],matCache=new Map(),geoCache=new Map();
+function mat(c){if(!matCache.has(c))matCache.set(c,new T.MeshStandardMaterial({color:c,roughness:.91}));return matCache.get(c)}
+function mesh(g,c,x,y,z,p=scene){const m=new T.Mesh(g,mat(c));m.position.set(x,y,z);p.add(m);return m}
+function box(x,y,z,w,h,d,c,solid=false,p=scene){let k=[w,h,d].join(',');if(!geoCache.has(k))geoCache.set(k,new T.BoxGeometry(w,h,d));const m=mesh(geoCache.get(k),c,x,y,z,p);if(solid)coll.push({x,z,w,d});return m}
+function cyl(x,y,z,a,b,h,c,n=10,p=scene){return mesh(new T.CylinderGeometry(a,b,h,n),c,x,y,z,p)}
+function ball(x,y,z,r,c,p=scene){return mesh(new T.SphereGeometry(r,12,8),c,x,y,z,p)}
+const wood=0x8f603c,trim=0x46392c,wall=0x788b8d,inside=0xbda17c, floor=0xb48c56;
+box(0,-.18,0,170,.35,170,0x72984b);
+let seed=3917;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+for(let i=0;i<180;i++){let x=(rand()-.5)*150,z=(rand()-.5)*150;if(Math.abs(x)<12&&Math.abs(z)<13)continue;let h=3+rand()*5;cyl(x,h*.36,z,.13,.28,h*.72,0x765033,7);for(let j=0;j<3;j++)cyl(x,h*(.57+j*.2),0+z,0,.95*(1.35-j*.28)*h/4,h*.49,[0x325e35,0x46783b,0x588b46][j],8);if(Math.abs(x)<30&&Math.abs(z)<30)coll.push({x,z,w:.55,d:.55})}
+for(let i=0;i<18;i++){let a=i*2.399,x=Math.cos(a)*(40+rand()*25),z=Math.sin(a)*(40+rand()*25);let m=mesh(new T.SphereGeometry(1,12,8),0x79986d,x,-1,z);m.scale.set(9+rand()*9,4+rand()*8,8+rand()*10)}
+for(let i=0;i<26;i++)box(2.6+Math.sin(i*.18)*.4,.012,5+i*.65,2.05,.035,.72,0xc5a67a);
+box(0,.18,0,12.2,.36,9.2,trim);for(let i=0;i<24;i++)box(-5.75+i*.5,.37,0,.49,.045,9,floor);
+box(2.5,.22,5.18,4.7,.44,1.5,wood);box(2.5,.10,6.13,2.35,.20,.55,wood);for(let x of [.25,4.75])box(x,1.58,5.45,.18,2.7,.18,trim);
+function wallX(x1,x2,z,c=wall){if(x2<=x1)return;let w=x2-x1,x=(x1+x2)/2;box(x,1.85,z,w,2.94,.18,c,true);for(let y=.55;y<3.2;y+=.27)box(x,y,z,w,.018,.195,0x655e51)}
+function wallZ(x,z1,z2,c=wall){if(z2<=z1)return;let d=z2-z1,z=(z1+z2)/2;box(x,1.85,z,.18,2.94,d,c,true);for(let y=.55;y<3.2;y+=.27)box(x,y,z,.195,.018,d,0x655e51)}
+function windowX(x,z,w){box(x,1.95,z,w,1.13,.22,trim);box(x,1.95,z,w-.15,.96,.24,0xa5d6e5);box(x,1.95,z,.065,1.05,.26,trim);box(x,1.95,z,w,.06,.26,trim)}
+function windowZ(x,z,w){box(x,1.95,z,.22,1.13,w,trim);box(x,1.95,z,.24,.96,w-.15,0xa5d6e5);box(x,1.95,z,.26,1.05,.065,trim);box(x,1.95,z,.26,.06,w,trim)}
+wallX(-6,1.85,4.5);wallX(3.15,6,4.5);box(2.5,2.93,4.5,1.3,.78,.18,wall);wallX(-6,6,-4.5);wallZ(-6,-4.5,4.5);wallZ(6,-4.5,4.5);
+windowX(-3.65,4.5,1.45);windowX(4.5,4.5,1.5);windowX(-3.55,-4.5,1.6);windowX(3.2,-4.5,1.5);windowZ(6,-1.4,1.5);windowZ(-6,-2,1.5);
+wallZ(-1.5,-4.5,-2.15,inside);wallZ(-1.5,-.85,1.9,inside);wallZ(-1.5,3.2,4.5,inside);for(let z of [-1.5,2.55])box(-1.5,2.94,z,.18,.76,1.3,inside);wallX(-6,-1.5,1.15,inside);
+const doors=[];function makeDoor(x,z,axis){const g=new T.Group();g.position.set(x,.4,z);scene.add(g);box(.63,1.05,0,1.24,2.1,.095,0x88603a,false,g);for(let j=0;j<4;j++)box(.14+j*.29,1.05,.055,.022,2.0,.014,trim,false,g);ball(1.08,1.03,.1,.07,0xd9b36b,g);const base=axis==='z'?0:Math.PI/2;g.rotation.y=base+Math.PI/2;doors.push({g,base,open:true,x,z,axis})}
+makeDoor(1.86,4.5,'z');makeDoor(-1.5,-.85,'x');makeDoor(-1.5,3.2,'x');
+for(let x of [-5.95,-1.5,5.95])box(x,3.36,0,.14,.14,9.2,trim);
+for(let z of [-4.45,4.45])box(0,3.36,z,12.3,.14,.14,trim);
+for(let s of [-1,1]){let r=box(0,4.26,s*2.33,12.95,.22,5.31,0x6b4a35);r.rotation.x=s*.39;for(let j=0;j<12;j++){let q=box(-5.95+j*1.08,4.4,s*2.33,.055,.06,5.31,0x463b31);q.rotation.x=s*.39}}
+box(0,5.27,0,13,.20,.28,0x634431);box(4.4,5.05,-2.2,.7,1.7,.75,0x8b7463);box(4.4,5.93,-2.2,.85,.18,.88,trim);
+box(2.5,3.28,5.25,5.0,.18,1.7,0x614635);
+function furniture(x,z,w,d,h,c){return box(x,.4+h/2,z,w,h,d,c,true)}
+// 客厅、厨房、餐区
+furniture(5.18,-2.88,1.25,2.5,.86,0x8b6442);box(5.18,1.29,-2.88,1.3,.1,2.6,0xddd0b3);
+box(5.18,1.35,-3.48,.72,.12,.8,0x82979c);box(5.18,1.42,-3.48,.53,.06,.57,0x465e63);cyl(5.48,1.52,-3.15,.045,.045,.33,0xb5b9b2);
+for(let j=0;j<3;j++)box(5.67,2.38,-3.74+j*.79,.57,.72,.74,wood);
+furniture(3.64,-3.72,1.05,1.04,1.85,0x658e71);box(3.64,1.65,-3.17,1.05,.055,.035,0x344b40);box(3.96,1.86,-3.12,.06,.34,.075,0xe5ded1);
+furniture(1.52,-.65,1.75,1.15,.85,wood);for(let x of [.89,2.15])for(let z of [-1.05,-.25])box(x,.73,z,.12,.66,.12,trim);
+for(let z of [-1.7,.4]){furniture(1.52,z,.58,.55,.42,wood);box(1.52,1.18,z+(z<0?-.22:.22),.58,.6,.09,wood)}
+cyl(1.2,1.28,-.6,.22,.16,.055,0xeee7da,16);ball(1.85,1.36,-.65,.12,0xe4a343);
+furniture(4.8,2.8,1.4,.73,.75,wood);box(4.8,1.45,2.8,1.04,.67,.35,0x454743);box(4.8,1.45,2.6,.85,.5,.03,0x789597);
+for(let j=0;j<4;j++){let x=.1+j*.2;box(x,2.5,-4.37,.16,.24,.04,0x826144)}
+// 卧室：土炕、被子、茶桌、绿沙发、电话
+furniture(-4.62,-3.15,2.25,2.3,.6,0x997f63);box(-4.62,1.04,-3.15,2.23,.12,2.28,0xe0c6a0);box(-4.9,1.17,-3.83,1.35,.23,.65,0x9c654d);box(-4.95,1.27,-3.84,1.25,.055,.57,0xd3b295);
+box(-4.15,1.25,-2.93,.68,.36,.53,wood);cyl(-4.15,1.47,-2.93,.11,.08,.12,0xece5c8);
+furniture(-3.05,-3.75,.65,.68,.7,wood);box(-3.05,1.17,-3.75,.42,.12,.3,0x43764f);box(-3.05,1.25,-3.75,.4,.08,.1,0x315b3c);
+furniture(-5.05,-.05,1.58,.82,.48,0x567b48);box(-5.05,1.12,-.39,1.62,.72,.21,0x486c40);for(let x of [-5.75,-4.35])box(x,.98,-.05,.22,.45,.82,0x486c40);for(let x of [-5.37,-4.73])box(x,.91,-.02,.59,.15,.57,0x719654);
+furniture(-2.35,.55,.96,.55,.68,wood);box(-2.35,1.38,.55,.75,.48,.38,0x3c413b);box(-2.35,1.38,.34,.57,.33,.025,0x789597);
+// 卫生间
+furniture(-5.25,3.5,.82,.85,.35,0xe4e4d8);ball(-5.25,.84,3.5,.36,0xe8e5d9).scale.set(1,.43,1.2);box(-5.25,1.12,4.03,.68,.56,.26,0xf4eee2);
+furniture(-5.2,1.78,.85,.64,.74,wood);box(-5.2,1.18,1.78,.9,.12,.68,0xe5e5de);box(-5.2,1.25,1.78,.63,.035,.43,0x849d9d);cyl(-5.2,1.42,1.53,.038,.038,.34,0xb1bbb9);box(-5.2,2.03,1.29,.67,.66,.05,0xa6c9ce);
+box(-3.75,1.85,4.35,.72,.08,.11,trim);box(-3.75,1.59,4.27,.61,.51,.065,0xd4b88c);furniture(-2.55,3.85,.75,.65,.77,wood);
+// 日常光照与门廊装饰
+for(let [x,z] of [[2,-1],[-4,-1],[-4,3]]){box(x,3.22,z,.40,.12,.4,0xe8cf8b);const l=new T.PointLight(0xffdb9a,8,8,2);l.position.set(x,2.85,z);scene.add(l)}
+for(let x of [.5,4.5])cyl(x,.76,5.35,.29,.32,.69,wood,12);for(let j=0;j<5;j++){ball(3.56+j*.17,2.62-j%2*.17,4.73,.12,0xe9b33e).scale.set(.58,1.4,.65)}
+// 伐木工第一人称袖口与双手
+scene.add(camera);const arms=new T.Group();camera.add(arms);
+for(let s of [-1,1]){const sleeve=box(s*.37,-.32,-.55,.19,.23,.55,0x8a5b39,false,arms);sleeve.rotation.x=-.15;box(s*.37,-.29,-.79,.16,.17,.13,0x344b68,false,arms);ball(s*.37,-.27,-.86,.1,0xe4ad79,arms).scale.set(.8,.85,1.2)}
+let px=2.5,pz=8,yaw=0,pitch=-.02;const keys={},jo={x:0,y:0};let stickId=null,lookId=null,lx=0,ly=0;const stick=document.getElementById('stick'),knob=document.getElementById('knob'),canvas=renderer.domElement;
+function joy(e){const r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,d=Math.max(42,Math.hypot(x,y));jo.x=x/d;jo.y=y/d;knob.style.transform='translate('+jo.x*42+'px,'+jo.y*42+'px)'}
+stick.onpointerdown=e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);joy(e)};stick.onpointermove=e=>{if(e.pointerId===stickId)joy(e)};function stopJoy(e){if(e.pointerId===stickId){stickId=null;jo.x=jo.y=0;knob.style.transform=''}}stick.onpointerup=stick.onpointercancel=stopJoy;
+canvas.onpointerdown=e=>{if(lookId!==null)return;lookId=e.pointerId;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(lookId)};canvas.onpointermove=e=>{if(e.pointerId!==lookId)return;yaw-=(e.clientX-lx)*.004;pitch=Math.max(-1.25,Math.min(1.25,pitch-(e.clientY-ly)*.0035));lx=e.clientX;ly=e.clientY};canvas.onpointerup=canvas.onpointercancel=e=>{if(e.pointerId===lookId)lookId=null};
+function toggle(){let d=doors.reduce((a,b)=>Math.hypot(px-b.x,pz-b.z)<Math.hypot(px-a.x,pz-a.z)?b:a);if(Math.hypot(px-d.x,pz-d.z)>2.4)return;if(d.open&&Math.hypot(px-d.x,pz-d.z)<.58)return;d.open=!d.open;d.g.rotation.y=d.base+(d.open?Math.PI/2:0)}
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'&&!e.repeat)toggle();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{for(let k in keys)keys[k]=false;jo.x=jo.y=0;knob.style.transform='';stickId=lookId=null});document.getElementById('door').onclick=toggle;document.getElementById('reset').onclick=()=>{px=2.5;pz=8;yaw=0;pitch=-.02};
+function free(x,z){if(Math.abs(x)>74||Math.abs(z)>74)return false;let a=[...coll];for(let d of doors)if(!d.open){if(d.axis==='z')a.push({x:d.x+.63,z:d.z,w:1.3,d:.12});else a.push({x:d.x,z:d.z-.63,w:.12,d:1.3})}return !a.some(b=>Math.abs(x-b.x)<b.w/2+.20&&Math.abs(z-b.z)<b.d/2+.20)}
+const clock=new T.Clock();function tick(){requestAnimationFrame(tick);let dt=Math.min(clock.getDelta(),.045);let u=jo.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),v=-jo.y+(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),n=Math.max(1,Math.hypot(u,v));u/=n;v/=n;let dx=(u*Math.cos(yaw)-v*Math.sin(yaw))*3.1*dt,dz=(-u*Math.sin(yaw)-v*Math.cos(yaw))*3.1*dt;if(free(px+dx,pz))px+=dx;if(free(px,pz+dz))pz+=dz;let indoors=Math.abs(px)<6.0&&Math.abs(pz)<4.55,porch=Math.abs(px-2.5)<2.35&&pz>4.5&&pz<5.95;camera.position.set(px,1.62+(indoors?.40:porch?.30:0),pz);camera.rotation.set(pitch,yaw,0,'YXZ');arms.position.y=Math.sin(performance.now()*.008)*.015*Math.min(1,Math.hypot(u,v));document.getElementById('room').textContent=indoors?(px>-1.5?'客厅 · 厨房 · 餐区':pz<1.15?'卧室':'卫生间'):(porch?'木屋门廊':'木屋外 · 森林');renderer.render(scene,camera)}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();status.hidden=false;status.textContent='3D显卡上下文丢失，请刷新网页。'});status.hidden=true;tick();
+}catch(e){status.hidden=false;status.textContent='无法启动：'+e.message+'。请使用支持 WebGL 的浏览器。';console.error(e)}})();
+</script></body></html>
